@@ -52,16 +52,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--file-timeout", type=float, default=20.0, metavar="SEC", help="stop waiting on any single file's analysis after this long and move on (a crafted Office/PDF/image file can cost real CPU time inside the engine's own decompression caps); 0 = wait as long as it takes [20]")
 
     r = p.add_argument_group("detection")
-    r.add_argument("--mode", choices=["quick", "normal", "deep"], default="normal", help="quick: names + high-value files only [noise: light]; normal: all text/config/script/Office/PDF/image/archive [noise: moderate]; deep: also unknown file types and free-floating entropy [noise: heavy] [normal]")
+    r.add_argument("--mode", choices=["quick", "normal", "deep"], default="deep", help="deep (default): everything - text/config/script/Office/PDF/image/archive, unknown file types and free-floating entropy; normal: drop the unknown types and entropy; quick: names + high-value files only [deep]")
     r.add_argument("--rules", action="append", default=[], metavar="FILE|DIR", help="extra/override rule file(s) (YAML); same id replaces a built-in rule")
     r.add_argument("--disable-rule", action="append", default=[], metavar="ID_GLOB", help="turn rules off, e.g. 'gl.*' or 'pii.*'")
     r.add_argument("--enable-rule", action="append", default=[], metavar="ID", help="turn on an optional rule (e.g. entropy.free-floating)")
     r.add_argument("--categories", metavar="LIST", help="only these rule categories (credential,token,cloud,key,hash,vault,pii,...)")
     r.add_argument("--no-pii", action="store_true", help="skip PII / payment-card rules (incl. the email/metadata-identity rules)")
     r.add_argument("--no-vendor-rules", action="store_true", help="skip the imported gitleaks provider-token rules")
-    r.add_argument("--deep-entropy", action="store_true", help="also flag high-entropy strings with no keyword context (noisy; implies optional rule)")
-    r.add_argument("--scan-binaries", action="store_true", help="also carve and scan printable strings from exe/dll/dmp/db and other binary files [noise: heavy - many more, larger reads]")
-    r.add_argument("--min-severity", choices=SEV_ORDER[::-1], default="low", help="lowest severity to report [low]")
+    r.add_argument("--deep-entropy", action="store_true", help="flag high-entropy strings with no keyword context even below --mode deep")
+    r.add_argument("--no-deep-entropy", action="store_true", help="drop the free-floating high-entropy rule (on by default in --mode deep; the noisiest rule)")
+    r.add_argument("--scan-binaries", action=argparse.BooleanOptionalAction, default=True, help="carve and scan printable strings (ASCII + UTF-16) from exe/dll/dmp/db and other binaries; --no-scan-binaries skips them for a faster, text-only scan [on]")
+    r.add_argument("--min-severity", choices=SEV_ORDER[::-1], default="info", help="lowest severity to report; raise it to filter [info: report everything]")
     r.add_argument("--min-confidence", type=float, default=0.0, metavar="0-1", help="drop findings below this confidence [0]")
 
     o = p.add_argument_group("output")
@@ -76,7 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     t = p.add_argument_group("performance")
     t.add_argument("--threads", type=int, default=8, help="worker threads for file I/O [8]")
-    t.add_argument("--procs", type=int, default=0, metavar="N", help="detection worker processes; 0 = in-process [0]. Use for very large scans with --mode deep/--scan-binaries; for a typical scan the thread pool alone is plenty")
+    t.add_argument("--procs", type=int, default=-1, metavar="N", help="detection worker processes; -1 = one per CPU up to 8 (default: deep scans are CPU-bound), 0 = in-process [-1]")
 
     m = p.add_argument_group("maintenance")
     m.add_argument("--list-rules", action="store_true", help="print the loaded rules and exit")
@@ -133,7 +134,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         only_categories=[c.strip() for c in args.categories.split(",")] if args.categories else None,
         builtin_vendor=not args.no_vendor_rules,
         builtin_pii=not args.no_pii,
-        enable=list(args.enable_rule) + (["entropy.free-floating"] if (args.deep_entropy or args.mode == "deep") else []),
+        enable=list(args.enable_rule) + (["entropy.free-floating"] if ((args.deep_entropy or args.mode == "deep") and not args.no_deep_entropy) else []),
     )
     try:
         rules = load_ruleset(**load_kwargs)
@@ -168,7 +169,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sink = Sink(outdir)
     eopts = EngineOptions(mode=args.mode, reveal=args.reveal, max_size=_parse_size(args.max_file_size), scan_binaries=args.scan_binaries, pii=not args.no_pii)
     engine = Engine(rules, eopts)
-    procs = max(0, args.procs)
+    procs = min(os.cpu_count() or 1, 8) if args.procs < 0 else args.procs
 
     opts = ScanOptions(
         threads=args.threads, procs=procs, exclude=args.exclude, use_gitignore=not args.no_gitignore,

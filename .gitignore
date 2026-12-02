@@ -7,3 +7,6 @@ build/
 /scansecret-[0-9]*/
 .venv/
 venv/
+.coverage
+bench/.corpus/
+bench/.corpus.manifest.json
