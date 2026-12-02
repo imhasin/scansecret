@@ -1,0 +1,36 @@
+"""Rule self-tests: every rule may carry ``tests: {ext, match, nomatch}``.
+
+``fs-sharesift --check-rules`` runs them through the real engine so a rule
+edit that silently stops matching (or starts matching placeholders) is
+caught. Identical to sharesift's ``selftest.py`` (and could move into
+sharesift-core itself if a third consumer needed it too) - it only touches
+``sharesift_core``, nothing filesystem- or SMB-specific.
+"""
+
+from __future__ import annotations
+
+from typing import List, Tuple
+
+from sharesift_core.engine import Engine, EngineOptions, FileCtx
+from sharesift_core.rules import RuleSet
+
+
+def run_selftests(rules: RuleSet, verbose: bool = False) -> Tuple[int, List[str]]:
+    eng = Engine(rules, EngineOptions(reveal=True))
+    failures: List[str] = []
+    n = 0
+    for r in rules.content:
+        t = r.tests or {}
+        ext = t.get("ext", ".txt")
+        ctx = FileCtx("selftest", "share", f"dir\\sample{ext}" if ext.startswith(".") else f"dir\\{ext}", 100)
+        for s in t.get("match", []) or []:
+            n += 1
+            hit = {f.rule_id for f in eng.scan_text(ctx, s)} | {a for f in eng.scan_text(ctx, s) for a in f.also}
+            if r.id not in hit:
+                failures.append(f"{r.id}: expected MATCH on {s!r} (got {sorted(hit)})")
+        for s in t.get("nomatch", []) or []:
+            n += 1
+            hit = {f.rule_id for f in eng.scan_text(ctx, s)}
+            if r.id in hit:
+                failures.append(f"{r.id}: expected NO match on {s!r}")
+    return n, failures
