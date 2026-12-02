@@ -3,29 +3,27 @@ requires = ["setuptools>=68", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fs-sharesift"
+name = "scansecret"
 dynamic = ["version"]
-description = "Recursively scan a filesystem for exposed secrets and sensitive data using the sharesift-core detection engine."
+description = "Recursively scan a filesystem for exposed secrets and sensitive data using the scansecret-core detection engine."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = [
     # The detection engine (rule loading, format sniffing/extraction, scoring,
-    # validators, image/PDF/Office metadata extraction, the shared cross-tool
-    # finding schema) lives in sharesift-core, a separate package in the
-    # imhasin/smb-sharesift repo - see its README. It is also consumed,
-    # independently, by sharesift (SMB) and snmp-pentest-tool, so changes to
-    # detection logic belong there, not duplicated here.
-    "sharesift-core @ git+https://github.com/imhasin/smb-sharesift.git#subdirectory=sharesift-core",
+    # validators) and the filesystem walker adapter live in scansecret-core,
+    # its own standalone repo - see imhasin/scansecret-core's README. It is
+    # also consumed, independently, by smb-sharesift (SMB) and
+    # snmp-pentest-tool (SNMP), so changes to detection logic belong there,
+    # not duplicated here.
+    "scansecret-core[pdf,image] @ git+https://github.com/imhasin/scansecret-core.git@v0.1.0",
 ]
 
 [project.optional-dependencies]
-pdf = ["pypdf>=6.21.4,<8"]  # pypdf < 6.21.4 has many parser DoS CVEs; scanned files are untrusted
-image = ["Pillow>=10.3.0"]  # EXIF/XMP metadata extraction for images found on disk
 dev = ["pytest>=8.0"]
 
 [project.scripts]
-fs-sharesift = "fs_sharesift.cli:run"
+scansecret = "scansecret.cli:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,8 +32,8 @@ where = ["src"]
 testpaths = ["tests"]
 
 # The version is derived from git (tag + commits since tag), so every commit on
-# main produces a new version string - what makes `pipx upgrade fs-sharesift`
+# main produces a new version string - what makes `pipx upgrade scansecret`
 # actually reinstall (pip/pipx skip a reinstall when the version is unchanged).
 [tool.setuptools_scm]
-version_file = "src/fs_sharesift/_version.py"
+version_file = "src/scansecret/_version.py"
 fallback_version = "0.0.0+unknown"

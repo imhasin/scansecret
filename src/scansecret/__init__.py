@@ -1,4 +1,4 @@
-"""fs-sharesift: filesystem secret scanner, built on the sharesift-core detection engine."""
+"""scansecret: filesystem secret scanner, built on the scansecret-core detection engine."""
 
 try:
     from ._version import version as __version__

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a small labeled benchmark corpus focused on the format/metadata coverage
-fs-sharesift adds on top of plain text scanning: image EXIF/XMP, PDF Info-dict/XMP,
+scansecret adds on top of plain text scanning: image EXIF/XMP, PDF Info-dict/XMP,
 Office docProps, and binary strings-carving - plus a handful of decoys and hostile
 inputs to confirm the false-positive guards and crash-safety still hold.
 
@@ -41,7 +41,7 @@ def _w(root: str, rel: str, data) -> None:
 def _docx_with_props(body_text: str, core_props: dict, custom_props: dict = None) -> bytes:
     """A minimal but real docx: [Content_Types].xml, word/document.xml, and
     docProps/core.xml (+ docProps/custom.xml if custom properties are given) -
-    exactly the files sharesift_core.extract._docprops_text() reads."""
+    exactly the files scansecret_core.extract._docprops_text() reads."""
     core_fields = "".join(f"<{k}>{v}</{k}>" for k, v in core_props.items())
     core_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -102,7 +102,7 @@ def _pdf_with_info(author: str, keywords: str) -> bytes:
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>",
-        f"<< /Author ({author}) /Keywords ({keywords}) /Producer (fs-sharesift bench) >>".encode("latin-1"),
+        f"<< /Author ({author}) /Keywords ({keywords}) /Producer (scansecret bench) >>".encode("latin-1"),
     ]
     out = io.BytesIO()
     out.write(b"%PDF-1.4\n")

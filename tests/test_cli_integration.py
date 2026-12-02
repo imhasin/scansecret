@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from fs_sharesift.cli import main
+from scansecret.cli import main
 
 
 def test_help_exits_zero(capsys):
@@ -16,7 +16,7 @@ def test_help_exits_zero(capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
     assert exc.value.code == 0
-    assert "fs-sharesift" in capsys.readouterr().out
+    assert "scansecret" in capsys.readouterr().out
 
 
 def test_version_exits_zero(capsys):
@@ -68,7 +68,7 @@ def test_end_to_end_json_and_report(tmp_path, capsys):
 
     schema = json.loads((outdir / "findings.schema.json").read_text())
     assert schema["schema_version"] == "1.0"
-    assert schema["tool"] == "fs-sharesift"
+    assert schema["tool"] == "scansecret"
     assert any(f["finding_type"] == "cloud.aws-secret-access-key" for f in schema["findings"])
     for f in schema["findings"]:
         assert os.path.isabs(f["target"])
@@ -125,7 +125,7 @@ def test_min_severity_filters_findings(tmp_path):
 
 
 def test_console_script_installed_and_runs():
-    """Sanity check that the packaged entry point (fs-sharesift on $PATH) works,
+    """Sanity check that the packaged entry point (scansecret on $PATH) works,
     not just calling main() in-process."""
-    out = subprocess.run([sys.executable, "-m", "fs_sharesift.cli", "--version"], capture_output=True, text=True, timeout=30)
+    out = subprocess.run([sys.executable, "-m", "scansecret.cli", "--version"], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0

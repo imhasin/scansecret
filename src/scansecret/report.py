@@ -1,5 +1,5 @@
 """Output writers: streaming JSONL, a flat report.json/csv/md, plus the shared
-cross-tool finding schema (``--json``/``--report``), via ``sharesift_core.schema``
+cross-tool finding schema (``--json``/``--report``), via ``scansecret_core.schema``
 - the one canonical copy also used by sharesift and snmp-pentest-tool."""
 
 from __future__ import annotations
@@ -12,10 +12,10 @@ import time
 from collections import Counter
 from typing import Dict, List
 
-from sharesift_core.engine import Finding
-from sharesift_core.schema import SCHEMA_VERSION  # noqa: F401  (re-exported for convenience)
-from sharesift_core import schema as _schema
-from sharesift_core.textutil import term_safe
+from scansecret_core.detectors.engine import Finding
+from scansecret_core.schema import SCHEMA_VERSION  # noqa: F401  (re-exported for convenience)
+from scansecret_core import schema as _schema
+from scansecret_core.detectors.textutil import term_safe
 
 from . import __version__
 
@@ -77,7 +77,7 @@ def sort_findings(fs: List[Finding]) -> List[Finding]:
 
 # --------------------------------------------------------------------------
 # Shared cross-tool finding schema (schema_version "1.0") - see
-# sharesift_core.schema's docstring: this is the one canonical definition,
+# scansecret_core.schema's docstring: this is the one canonical definition,
 # shared verbatim with sharesift (SMB) and snmp-pentest-tool.
 # --------------------------------------------------------------------------
 
@@ -118,7 +118,7 @@ def shared_finding(f: Finding, root: str, generated_at: str) -> dict:
 def shared_schema_doc(fs: List[Finding], root: str, target: str, generated_at: str) -> dict:
     return _schema.schema_doc(
         findings=[shared_finding(f, root, generated_at) for f in fs],
-        tool="fs-sharesift", tool_version=__version__, target=target, generated_at=generated_at,
+        tool="scansecret", tool_version=__version__, target=target, generated_at=generated_at,
     )
 
 
@@ -129,8 +129,8 @@ def write_shared_json(outdir: str, doc: dict) -> str:
 def write_findings_report(outdir: str, fs: List[Finding], root: str, target: str, generated_at: str) -> str:
     findings = [shared_finding(f, root, generated_at) for f in fs]
     return _schema.write_findings_report(
-        outdir, findings, tool="fs-sharesift", target=target, generated_at=generated_at,
-        tags=["pentest", "fs-sharesift", "filesystem"],
+        outdir, findings, tool="scansecret", target=target, generated_at=generated_at,
+        tags=["pentest", "scansecret", "filesystem"],
     )
 
 
@@ -153,7 +153,7 @@ def write_reports(outdir: str, fs: List[Finding], meta: dict, formats=("json", "
         with open_private(p, "w", encoding="utf-8") as fh:
             json.dump(
                 {
-                    "tool": "fs-sharesift", "version": __version__, "meta": meta,
+                    "tool": "scansecret", "version": __version__, "meta": meta,
                     "summary": {
                         "total": len(fs),
                         "by_severity": dict(Counter(f.severity for f in fs)),
@@ -186,7 +186,7 @@ def write_reports(outdir: str, fs: List[Finding], meta: dict, formats=("json", "
 
 def _markdown(fs: List[Finding], meta: dict) -> str:
     c = Counter(f.severity for f in fs)
-    o = ["# fs-sharesift report", ""]
+    o = ["# scansecret report", ""]
     o.append(f"- Run: {meta.get('started','')} -> {meta.get('finished','')}  ({meta.get('duration','')})")
     o.append(f"- Target: `{_md_cell(meta.get('target',''))}`")
     o.append(f"- Scanned: {meta.get('files_scanned',0):,} files, {meta.get('bytes_read',0):,} bytes, {meta.get('dirs',0):,} directories")

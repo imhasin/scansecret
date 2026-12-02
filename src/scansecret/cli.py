@@ -9,8 +9,8 @@ import time
 from collections import Counter
 from typing import List, Optional
 
-from sharesift_core.engine import Engine, EngineOptions, Finding
-from sharesift_core.rules import RuleError, load_ruleset
+from scansecret_core.detectors.engine import Engine, EngineOptions, Finding
+from scansecret_core.detectors.rules import RuleError, load_ruleset
 
 from . import __version__
 from .report import Sink, shared_schema_doc, sort_findings, write_findings_report, write_reports, write_shared_json
@@ -19,20 +19,20 @@ from .selftest import run_selftests
 
 EPILOG = """\
 examples:
-  fs-sharesift /mnt/loot                                  # scan a directory, masked output to stdout
-  fs-sharesift . --exclude '*.log' --exclude build/        # extra excludes alongside any .gitignore
-  fs-sharesift /data --json --report -o findings           # machine-readable + a Markdown write-up
-  fs-sharesift /data --scan-binaries --mode deep           # also carve strings from binaries, sniff unknown types
-  fs-sharesift /data --reveal -o loot                      # write secrets in clear (treat the output as sensitive)
-  fs-sharesift --check-rules                               # run every rule's built-in tests
+  scansecret /mnt/loot                                  # scan a directory, masked output to stdout
+  scansecret . --exclude '*.log' --exclude build/        # extra excludes alongside any .gitignore
+  scansecret /data --json --report -o findings           # machine-readable + a Markdown write-up
+  scansecret /data --scan-binaries --mode deep           # also carve strings from binaries, sniff unknown types
+  scansecret /data --reveal -o loot                      # write secrets in clear (treat the output as sensitive)
+  scansecret --check-rules                               # run every rule's built-in tests
 """
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="fs-sharesift",
+        prog="scansecret",
         description="Recursively scan a filesystem for exposed secrets and sensitive data "
-        "(credentials, tokens, keys, PII) using the sharesift-core detection engine: "
+        "(credentials, tokens, keys, PII) using the scansecret-core detection engine: "
         "text/config/script/Office/PDF/archive content, image EXIF/XMP and PDF/Office "
         "metadata, and optional binary strings carving.",
         epilog=EPILOG,
@@ -65,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--min-confidence", type=float, default=0.0, metavar="0-1", help="drop findings below this confidence [0]")
 
     o = p.add_argument_group("output")
-    o.add_argument("-o", "--output", metavar="DIR", help="output directory [./fs-sharesift-<timestamp>]")
+    o.add_argument("-o", "--output", metavar="DIR", help="output directory [./scansecret-<timestamp>]")
     o.add_argument("--format", default="json,csv,md", help="report formats: json,csv,md [all]")
     o.add_argument("--json", action="store_true", help="also write <output>/findings.schema.json: one JSON document in the shared cross-tool finding schema (schema_version 1.0)")
     o.add_argument("--report", action="store_true", help="also write <output>/findings-report.md: Markdown findings grouped by severity then by rule")
@@ -81,7 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     m = p.add_argument_group("maintenance")
     m.add_argument("--list-rules", action="store_true", help="print the loaded rules and exit")
     m.add_argument("--check-rules", action="store_true", help="run every rule's built-in self-tests and exit")
-    m.add_argument("--version", action="version", version=f"fs-sharesift {__version__}")
+    m.add_argument("--version", action="version", version=f"scansecret {__version__}")
     return p
 
 
@@ -164,7 +164,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     fmts = tuple(x.strip() for x in args.format.split(",") if x.strip())
-    outdir = args.output or time.strftime("fs-sharesift-%Y%m%d-%H%M%S")
+    outdir = args.output or time.strftime("scansecret-%Y%m%d-%H%M%S")
     sink = Sink(outdir)
     eopts = EngineOptions(mode=args.mode, reveal=args.reveal, max_size=_parse_size(args.max_file_size), scan_binaries=args.scan_binaries, pii=not args.no_pii)
     engine = Engine(rules, eopts)
@@ -181,7 +181,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if not args.quiet:
         print(
-            f"fs-sharesift {__version__} | target {root} | mode {args.mode} | "
+            f"scansecret {__version__} | target {root} | mode {args.mode} | "
             f"{len(rules.content)} content + {len(rules.paths)} path rules | output {outdir}/",
             file=sys.stderr,
         )

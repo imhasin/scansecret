@@ -1,8 +1,8 @@
-"""Orchestration: walk the filesystem, read files, run the sharesift-core engine.
+"""Orchestration: walk the filesystem, read files, run the scansecret-core engine.
 
 Concurrency model mirrors smb-sharesift's: I/O (open+read, which releases the
 GIL) happens on a small thread pool; CPU-bound detection (regex/entropy/
-extraction) optionally happens on a process pool via ``sharesift_core.worker``
+extraction) optionally happens on a process pool via ``scansecret_core.worker``
 (the same process-pool helper sharesift uses), each process holding its own
 compiled copy of the ruleset. ``--procs 0`` runs detection in-process instead
 (fine for small/medium scans; avoids the one-time process-pool startup cost).
@@ -19,11 +19,11 @@ from concurrent.futures import TimeoutError as FutTimeout
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Sequence
 
-from sharesift_core import worker
-from sharesift_core.engine import Engine, FileCtx, Finding
+from scansecret_core import worker
+from scansecret_core.detectors.engine import Engine, FileCtx, Finding
 
 from .report import Sink
-from .walk import WalkEntry, Walker, WalkStats
+from scansecret_core.adapters.filesystem import WalkEntry, Walker, WalkStats
 
 SEV_ORDER = ("critical", "high", "medium", "low", "info")
 _SEV_RANK = {s: i for i, s in enumerate(reversed(SEV_ORDER))}  # info=0 .. critical=4
@@ -174,7 +174,7 @@ class Scanner:
             max_files=self.opts.max_files, max_total_bytes=self.opts.max_total_bytes,
         )
         # A single adversarial file (e.g. a highly-compressible Office/PDF member
-        # that inflates right up to sharesift-core's own internal decompression
+        # that inflates right up to scansecret-core's own internal decompression
         # cap) can cost the engine's extraction/regex step tens of seconds of CPU
         # for one file - that cap bounds memory, not time. Python can't preempt a
         # thread mid-regex, so "slow" here means "we stop *waiting* on it", not

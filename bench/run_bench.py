@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score fs-sharesift (and, if installed, detect-secrets) against the corpus
+"""Score scansecret (and, if installed, detect-secrets) against the corpus
 built by ``make_corpus.py``: per-file precision/recall against the ground-truth
 manifest ("did this file get flagged at all", not "was the exact right rule
 fired" - the manifest doesn't encode which rule should fire, just secret/clean).
@@ -48,9 +48,9 @@ def _score(flagged: set, manifest: dict) -> dict:
     }
 
 
-def run_fs_sharesift(corpus_dir: str, outdir: str) -> set:
+def run_scansecret(corpus_dir: str, outdir: str) -> set:
     cmd = [
-        sys.executable, "-m", "fs_sharesift.cli", corpus_dir,
+        sys.executable, "-m", "scansecret.cli", corpus_dir,
         # --scan-binaries (not --mode deep): binary strings-carving is gated by
         # --scan-binaries alone, independent of --mode. --mode deep additionally
         # turns on the separate, explicitly-documented-as-noisy
@@ -99,9 +99,9 @@ def main() -> int:
     manifest = _load_manifest(args.corpus_dir)
 
     with tempfile.TemporaryDirectory() as outdir:
-        flagged = run_fs_sharesift(args.corpus_dir, outdir)
+        flagged = run_scansecret(args.corpus_dir, outdir)
     r = _score(flagged, manifest)
-    print(f"fs-sharesift: precision={r['precision']:.2f} recall={r['recall']:.2f}  "
+    print(f"scansecret: precision={r['precision']:.2f} recall={r['recall']:.2f}  "
           f"tp={r['tp']} fp={r['fp']} fn={r['fn']} tn={r['tn']}")
     for rel, cls in r["misses"]:
         print(f"  MISS  {rel}  ({cls})")

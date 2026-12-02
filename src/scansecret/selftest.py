@@ -1,18 +1,18 @@
 """Rule self-tests: every rule may carry ``tests: {ext, match, nomatch}``.
 
-``fs-sharesift --check-rules`` runs them through the real engine so a rule
+``scansecret --check-rules`` runs them through the real engine so a rule
 edit that silently stops matching (or starts matching placeholders) is
 caught. Identical to sharesift's ``selftest.py`` (and could move into
-sharesift-core itself if a third consumer needed it too) - it only touches
-``sharesift_core``, nothing filesystem- or SMB-specific.
+scansecret-core itself if a third consumer needed it too) - it only touches
+``scansecret_core``, nothing filesystem- or SMB-specific.
 """
 
 from __future__ import annotations
 
 from typing import List, Tuple
 
-from sharesift_core.engine import Engine, EngineOptions, FileCtx
-from sharesift_core.rules import RuleSet
+from scansecret_core.detectors.engine import Engine, EngineOptions, FileCtx
+from scansecret_core.detectors.rules import RuleSet
 
 
 def run_selftests(rules: RuleSet, verbose: bool = False) -> Tuple[int, List[str]]:

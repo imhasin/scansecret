@@ -1,4 +1,4 @@
-"""End-to-end smoke tests for the format/metadata coverage fs-sharesift adds:
+"""End-to-end smoke tests for the format/metadata coverage scansecret adds:
 image EXIF, PDF Info dict, Office docProps, and binary strings-carving. Builds
 tiny real fixtures of each format directly (not via bench/make_corpus.py,
 which is a separate, larger benchmark corpus) so these keep working even if
@@ -13,7 +13,7 @@ import zipfile
 
 import pytest
 
-from fs_sharesift.cli import main
+from scansecret.cli import main
 
 PIL = pytest.importorskip("PIL", reason="Pillow not installed")
 
