@@ -103,11 +103,12 @@ class Scanner:
             self.on_finding(f)
 
     def _detect(self, ctx: FileCtx, data: bytes, head, full_ok: bool) -> List[Finding]:
-        if self._pool is not None:
+        pool = self._pool
+        if pool is not None:
             try:
-                return self._pool.submit(worker.detect, ctx, data, head, full_ok).result()
+                return pool.submit(worker.detect, ctx, data, head, full_ok).result()
             except Exception:  # BrokenProcessPool etc.: degrade to in-process for the rest of the run
-                self._pool.shutdown(wait=False, cancel_futures=True)
+                pool.shutdown(wait=False, cancel_futures=True)
                 self._pool = None
         return worker.run(self.engine, ctx, data, head, full_ok)
 
@@ -218,9 +219,35 @@ class Scanner:
             self.walk_stats = walker.stats
             pool.shutdown(wait=False, cancel_futures=True)
             if self._pool is not None:
-                self._pool.shutdown(wait=False, cancel_futures=True)
+                self._stop_process_pool()
             if walker.stats.cap_hit and not self.abort_reason:
                 self.abort_reason = "stopped: a walk safety cap (--max-files/--max-total-size) was reached; reports contain partial results."
+
+    def _stop_process_pool(self) -> None:
+        """Shut the detection process pool down without waiting, then make sure
+        its worker processes actually exit. ``shutdown(wait=False)`` only asks
+        the pool's management thread to stop them; the CLI then leaves via
+        ``os._exit`` (see ``cli.run``), which kills that thread first, so the
+        workers were left behind as orphans holding the parent's stdout/stderr
+        open - anything reading scansecret's output through a pipe
+        (``| tee``, ``subprocess.run(capture_output=True)``, CI) then hung."""
+        pool, self._pool = self._pool, None
+        if pool is None:
+            return
+        procs = list((getattr(pool, "_processes", None) or {}).values())
+        pool.shutdown(wait=False, cancel_futures=True)
+        for p in procs:
+            try:
+                p.terminate()
+            except Exception:  # already gone
+                pass
+        for p in procs:
+            try:
+                p.join(timeout=2)
+                if p.is_alive():
+                    p.kill()
+            except Exception:
+                pass
 
     def _await(self, futs: List, timeout: Optional[float]) -> None:
         for f in futs:
