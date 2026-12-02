@@ -10,3 +10,4 @@ venv/
 .coverage
 bench/.corpus/
 bench/.corpus.manifest.json
+site/
