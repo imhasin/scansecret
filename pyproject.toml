@@ -16,7 +16,11 @@ dependencies = [
     # also consumed, independently, by smb-sharesift (SMB) and
     # snmp-pentest-tool (SNMP), so changes to detection logic belong there,
     # not duplicated here.
-    "scansecret-core[pdf,image] @ git+https://github.com/imhasin/scansecret-core.git@v0.1.0",
+    # Pinned by commit, not the v0.1.0 tag: pushing tags to the scansecret-core repo is
+    # blocked for this session (branch pushes work, tag pushes return 403) - swap to
+    # @v0.1.0 once that tag exists on the remote (e.g. pushed by Neel, or via a GitHub
+    # Release).
+    "scansecret-core[pdf,image] @ git+https://github.com/imhasin/scansecret-core.git@e027cf1b2097523ab8af9f8c054d40afb6ffcf5f",
 ]
 
 [project.optional-dependencies]
