@@ -62,23 +62,23 @@ def test_office_docprops_creator_is_detected(tmp_path):
     assert any("metadata-identity" in f["finding_type"] for f in schema["findings"])
 
 
-def test_binary_strings_carving_requires_flag(tmp_path):
+def test_binary_strings_carving_is_on_by_default_and_can_be_turned_off(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
     blob = bytearray(os.urandom(2048))
     marker = b"\nDB_PASSWORD=Sup3rS3cret-2024!\n"
     blob[500:500 + len(marker)] = marker
-    (tmp_path / "core.dmp").write_bytes(bytes(blob))
+    (src / "core.dmp").write_bytes(bytes(blob))
 
     outdir1 = tmp_path / "out_default"
-    rc = main([str(tmp_path), "--json", "-o", str(outdir1), "-q"])
-    assert rc == 0
+    assert main([str(src), "--json", "-o", str(outdir1), "-q"]) == 0
     schema1 = json.loads((outdir1 / "findings.schema.json").read_text())
-    assert schema1["findings"] == []  # binary files aren't carved by default
+    assert any(f["severity"] in ("high", "medium") for f in schema1["findings"])  # carved by default
 
-    outdir2 = tmp_path / "out_scanbin"
-    rc = main([str(tmp_path), "--scan-binaries", "--json", "-o", str(outdir2), "-q"])
-    assert rc == 0
+    outdir2 = tmp_path / "out_text_only"
+    assert main([str(src), "--mode", "normal", "--no-scan-binaries", "--json", "-o", str(outdir2), "-q"]) == 0
     schema2 = json.loads((outdir2 / "findings.schema.json").read_text())
-    assert any(f["severity"] in ("high", "medium") for f in schema2["findings"])
+    assert not any(f["severity"] in ("high", "medium") for f in schema2["findings"])
 
 
 def test_corrupt_image_does_not_crash(tmp_path):

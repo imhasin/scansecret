@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def _load_manifest(corpus_dir: str) -> dict:
@@ -48,21 +49,22 @@ def _score(flagged: set, manifest: dict) -> dict:
     }
 
 
-def run_scansecret(corpus_dir: str, outdir: str) -> set:
+# Profiles scored. "default" is what a bare `scansecret DIR` does (full depth);
+# the others are the documented ways to narrow it.
+PROFILES = {
+    "default (deep, binaries, info+)": [],
+    "--min-severity low": ["--min-severity", "low"],
+    "--min-severity medium": ["--min-severity", "medium"],
+    "--mode normal --min-severity low": ["--mode", "normal", "--min-severity", "low"],
+}
+
+
+def run_scansecret(corpus_dir: str, outdir: str, extra=()) -> set:
     cmd = [
-        sys.executable, "-m", "scansecret.cli", corpus_dir,
-        # --scan-binaries (not --mode deep): binary strings-carving is gated by
-        # --scan-binaries alone, independent of --mode. --mode deep additionally
-        # turns on the separate, explicitly-documented-as-noisy
-        # entropy.free-floating rule, which fires on byte patterns shared by
-        # every image this corpus generates with the same encoder/settings
-        # (e.g. JFIF/quantization-table bytes) - that is a known, deliberate
-        # trade-off of an opt-in rule, not something this benchmark should
-        # either hide or get credit/blame for either way.
-        "--scan-binaries", "--file-timeout", "10",
-        "--json", "-o", outdir, "-q",
+        sys.executable, "-m", "scansecret.cli", corpus_dir, *extra,
+        "--file-timeout", "10", "--json", "-o", outdir, "-q",
     ]
-    subprocess.run(cmd, check=True, timeout=120)
+    subprocess.run(cmd, check=True, timeout=300)
     with open(os.path.join(outdir, "findings.schema.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
     flagged = set()
@@ -92,29 +94,44 @@ def run_detect_secrets(corpus_dir: str) -> set:
     return flagged
 
 
+def _row(name, r, secs):
+    f1 = 2 * r["precision"] * r["recall"] / (r["precision"] + r["recall"]) if r["tp"] else 0.0
+    fpr = r["fp"] / (r["fp"] + r["tn"]) if (r["fp"] + r["tn"]) else 0.0
+    return {"tool": name, "precision": round(r["precision"], 3) if r["tp"] + r["fp"] else None,
+            "recall": round(r["recall"], 3), "f1": round(f1, 3), "fpr": round(fpr, 3), "seconds": round(secs, 2),
+            "tp": r["tp"], "fp": r["fp"], "fn": r["fn"], "tn": r["tn"],
+            "misses": r["misses"], "false_positives": r["false_positives"]}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("corpus_dir")
+    ap.add_argument("--out", help="write results JSON here")
     args = ap.parse_args()
     manifest = _load_manifest(args.corpus_dir)
-
-    with tempfile.TemporaryDirectory() as outdir:
-        flagged = run_scansecret(args.corpus_dir, outdir)
-    r = _score(flagged, manifest)
-    print(f"scansecret: precision={r['precision']:.2f} recall={r['recall']:.2f}  "
-          f"tp={r['tp']} fp={r['fp']} fn={r['fn']} tn={r['tn']}")
-    for rel, cls in r["misses"]:
-        print(f"  MISS  {rel}  ({cls})")
-    for rel, cls in r["false_positives"]:
-        print(f"  FP    {rel}  ({cls})")
-
+    rows = []
+    for name, extra in PROFILES.items():
+        with tempfile.TemporaryDirectory() as outdir:
+            t0 = time.perf_counter()
+            flagged = run_scansecret(args.corpus_dir, outdir, extra)
+            rows.append(_row(f"scansecret {name}", _score(flagged, manifest), time.perf_counter() - t0))
+    t0 = time.perf_counter()
     ds_flagged = run_detect_secrets(args.corpus_dir)
+    if ds_flagged is not None:
+        rows.append(_row("detect-secrets", _score(ds_flagged, manifest), time.perf_counter() - t0))
+    print("| Tool / profile | P | R | F1 | FPR | TP | FP | FN | Seconds |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for r in rows:
+        p = "-" if r["precision"] is None else f"{r['precision']:.2f}"
+        print(f"| {r['tool']} | {p} | {r['recall']:.2f} | {r['f1']:.2f} | {r['fpr']:.2f} | {r['tp']} | {r['fp']} | {r['fn']} | {r['seconds']} |")
+        for rel, cls in r["false_positives"]:
+            print(f"|   FP {rel} ({cls}) |||||||||")
     if ds_flagged is None:
         print("detect-secrets: skipped (not installed or output not parseable)")
-    else:
-        r2 = _score(ds_flagged, manifest)
-        print(f"detect-secrets: precision={r2['precision']:.2f} recall={r2['recall']:.2f}  "
-              f"tp={r2['tp']} fp={r2['fp']} fn={r2['fn']} tn={r2['tn']}")
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump({"corpus_files": len(manifest), "results": rows}, fh, indent=1)
+            fh.write("\n")
     return 0
 
 
