@@ -22,7 +22,7 @@ examples:
   scansecret /mnt/loot                                  # scan a directory, masked output to stdout
   scansecret . --exclude '*.log' --exclude build/        # extra excludes alongside any .gitignore
   scansecret /data --json --report -o findings           # machine-readable + a Markdown write-up
-  scansecret /data --scan-binaries --mode deep           # also carve strings from binaries, sniff unknown types
+  scansecret /data --no-scan-binaries --mode normal      # faster, text-only scan (deep + binaries is the default)
   scansecret /data --reveal -o loot                      # write secrets in clear (treat the output as sensitive)
   scansecret --check-rules                               # run every rule's built-in tests
 """
