@@ -129,3 +129,24 @@ def test_console_script_installed_and_runs():
     not just calling main() in-process."""
     out = subprocess.run([sys.executable, "-m", "scansecret.cli", "--version"], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX process-tree check")
+def test_process_pool_workers_exit_with_the_cli(tmp_path):
+    """The CLI leaves via os._exit; its detection workers must not outlive it.
+    Orphaned workers kept the captured stdout/stderr pipes open, so a
+    capture_output run hung until the timeout (about one run in three on a
+    ~100-file tree before the fix, so this repeats the run)."""
+    loot = tmp_path / "loot"
+    for i in range(120):
+        d = loot / f"d{i % 12}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"config{i}.php").write_text(f'<?php $db_pass = "Zx9kLm2pQ7w!{i}";\n')
+    for n in range(5):
+        out = tmp_path / f"out{n}"
+        proc = subprocess.run(
+            [sys.executable, "-c", "from scansecret.cli import run; run()", str(loot), "-q", "--procs", "4", "-o", str(out), "--format", "json"],
+            capture_output=True, timeout=90,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert json.loads((out / "report.json").read_text())["summary"]["total"] >= 100

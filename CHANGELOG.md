@@ -6,6 +6,21 @@ All notable changes to scansecret are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- The CLI could hang after printing results when run under a parent that captures its output
+  (roughly 1 run in 3 with `--procs > 1`): process-pool workers outlived the `os._exit` at the
+  end of the run and held the output pipe open. The pool is now shut down, and any worker
+  still alive is terminated, before the CLI exits. Regression test runs the CLI 5 times with
+  captured output.
+
+### Changed
+- scansecret-core pinned to 0.4.0 (commit `4f824c3`): 26 new rules and decoding passes for credential shapes found
+  in walkthroughs of OSCP-style lab machines (reg query output, Redis, notes blocks, `.pgpass`,
+  `.netrc`, CliXml, phpass/DES-crypt hashes, multi-layer base64, VNC registry passwords), and
+  recovered plaintext in finding notes is masked unless `--reveal`.
+
 ## [0.2.0] - 2026-12-02
 
 Minor release. The default scan is much deeper and reports more, but every 0.1.0 flag still
@@ -83,6 +98,7 @@ First release under the scansecret name (it started the same day as the unreleas
   decoys, and hostile inputs (corrupt image/PDF, an inflating zip-bomb-style Office
   member, a self-referential symlink).
 
-[Unreleased]: https://github.com/imhasin/scansecret/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/imhasin/scansecret/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/imhasin/scansecret/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/imhasin/scansecret/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/imhasin/scansecret/releases/tag/v0.1.0
