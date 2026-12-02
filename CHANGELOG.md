@@ -1,10 +1,45 @@
 # Changelog
 
 All notable changes to scansecret are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the project version is derived from
-git tags (see the README).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). The installed version is derived from git tags.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-02
+
+Minor release. The default scan is much deeper and reports more, but every 0.1.0 flag still
+exists with the same meaning, and the JSON schema is unchanged. The scan reads a local
+filesystem, so the deeper default adds local CPU time, not load on anyone else's system.
+
+### Changed
+- Deep by default: `--mode deep`, binary strings-carving on, every severity reported
+  (`--min-severity info`), and one detection process per CPU up to 8 (`--procs -1`).
+  `--mode normal|quick`, `--no-scan-binaries`, `--no-deep-entropy`, `--min-severity` and
+  `--procs 0` narrow it.
+- scansecret-core moved from the 0.1.0 extraction to `v0.3.0` (chpasswd pairs,
+  prompt-adjacent passwords, JPEG Huffman-table false positive and docx-bomb fixes), pinned by
+  release tag instead of a commit SHA.
+- README trimmed to install, how it works, why it exists and a docs link; the manual,
+  methodology, benchmark, security review and development notes move to a MkDocs site in
+  `docs/`. The old README benchmark table described the pre-0.2.0 default and is dropped; the
+  docs link the reproducible results instead.
+
+### Added
+- `--no-deep-entropy` and `--no-scan-binaries`.
+- CI on Python 3.9-3.13 with an 80% coverage gate; `make benchmark` scores the default and
+  each narrowing profile against detect-secrets (`bench/METHODOLOGY.md`).
+- `LICENSE` file (MIT, as `pyproject.toml` already declared).
+
+### Security
+- The extracted-text cap in scansecret-core 0.3.0 stops an inflating Office file from
+  holding a worker past `--file-timeout`.
+- Workflows: the new docs workflow runs with `contents: read`; Pages write only on its deploy job.
+
+## [0.1.0] - 2026-12-02
+
+First release under the scansecret name (it started the same day as the unreleased
+`fs-sharesift`).
 
 ### Changed
 - Renamed from `fs-sharesift` to **`scansecret`** (package, command, and repo).
@@ -47,3 +82,7 @@ git tags (see the README).
   Info-dict/XMP, Office `docProps`, binary strings-carving) with planted secrets,
   decoys, and hostile inputs (corrupt image/PDF, an inflating zip-bomb-style Office
   member, a self-referential symlink).
+
+[Unreleased]: https://github.com/imhasin/scansecret/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/imhasin/scansecret/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/imhasin/scansecret/releases/tag/v0.1.0
