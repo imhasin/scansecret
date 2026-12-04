@@ -1,6 +1,6 @@
 # scansecret
 
-A filesystem secret scanner. Point it at a directory (a mounted share, extracted loot, a webroot, a laptop image, a CI artifact) and it reads every file, extracts text from Office, PDF and zip containers, pulls image EXIF/XMP and PDF/Office metadata, carves printable strings out of binaries, and flags credentials, keys, tokens, hashes and PII with the path, the rule that fired, a masked snippet and a score. It uses the same detection engine as [sharesift](https://github.com/imhasin/smb-sharesift), packaged as [`scansecret-core`](https://github.com/imhasin/scansecret-core).
+A filesystem secret scanner. Point it at a directory (a mounted share, extracted loot, a webroot, a laptop image, a CI artifact) and it reads every file, extracts text from Office, PDF and zip containers, decompresses VBA macro source out of macro-enabled Office files (`.xlsm`/`.docm`/`.pptm` and legacy `.xls`/`.doc`/`.ppt`), pulls image EXIF/XMP and PDF/Office metadata, carves printable strings out of binaries, and flags credentials, keys, tokens, hashes and PII with the path, the rule that fired, a masked snippet and a score. It uses the same detection engine as [sharesift](https://github.com/imhasin/smb-sharesift), packaged as [`scansecret-core`](https://github.com/imhasin/scansecret-core).
 
 **Docs: https://imhasin.github.io/scansecret/** · [Changelog](CHANGELOG.md)
 
