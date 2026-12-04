@@ -2,7 +2,7 @@
 
 ## Detection
 
-Detection is entirely reused from `scansecret-core`: rule loading (YAML content and path rules, allowlists), format sniffing (text, UTF-16, Office zip, legacy OLE, PDF, zip archive, image), extraction (including image EXIF/XMP, PDF Info dictionary and XMP, Office `docProps`), scoring (`score = impact * (0.4 + 0.6*confidence)`), and the validator, entropy and context pipeline. This tool adds none of its own detection logic. Every finding, rule ID and severity comes from the same engine sharesift uses, so a rule change there is a rule change here with no copy to keep in sync.
+Detection is entirely reused from `scansecret-core`: rule loading (YAML content and path rules, allowlists), format sniffing (text, UTF-16, Office zip, legacy OLE, PDF, zip archive, image), extraction (including image EXIF/XMP, PDF Info dictionary and XMP, Office `docProps`, and VBA macro source decompressed from `vbaProject.bin` in `.xlsm`/`.docm`/`.pptm` and legacy `.xls`/`.doc`/`.ppt`, reported as `found in vba:<module>`), scoring (`score = impact * (0.4 + 0.6*confidence)`), and the validator, entropy and context pipeline. This tool adds none of its own detection logic. Every finding, rule ID and severity comes from the same engine sharesift uses, so a rule change there is a rule change here with no copy to keep in sync.
 
 ## The walker and the CLI
 

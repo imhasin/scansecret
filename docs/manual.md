@@ -49,7 +49,7 @@ Output is masked by default (`wJ************EY`); `--reveal` writes secrets in c
 The three modes mirror sharesift's:
 
 - `quick`: names and high-value files only.
-- `normal`: all text, config, script, Office, PDF, image and archive files.
+- `normal`: all text, config, script, Office (document text, `docProps` and VBA macro source), PDF, image and archive files.
 - `deep` (the default): everything in `normal`, plus unknown file types and the free-floating-entropy rule, which is noisy by design.
 
 Binary strings carving is its own flag, `--scan-binaries`, independent of `--mode`, because it means many more and larger file reads. It is on by default; `--no-scan-binaries` turns it off. `--deep-entropy` turns the free-floating-entropy rule on below `--mode deep`.
