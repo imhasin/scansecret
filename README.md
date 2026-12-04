@@ -12,6 +12,41 @@ pipx install git+https://github.com/imhasin/scansecret.git
 
 Python 3.9+. The detection engine and its PDF and image decoders are pulled in automatically. `pipx upgrade scansecret` moves to the latest `main`.
 
+## Usage
+
+Point it at a directory and it recursively scans every file it can read, printing masked findings as it goes and writing JSON/CSV/Markdown reports to an output directory.
+
+| Flag | What it does |
+|---|---|
+| `DIR` | Directory to scan (positional) |
+| `--mode {quick,normal,deep}` | Scan depth; `deep` (default) covers everything, `normal` drops unknown types and entropy, `quick` is names and high-value files only |
+| `--exclude PATTERN` | Skip a glob pattern, on top of `.gitignore` (repeatable) |
+| `--no-scan-binaries` | Skip carving strings out of binaries, for a faster text-only scan |
+| `--min-severity LEVEL` | Only report findings at or above this severity |
+| `-o`, `--output DIR` | Output directory (default `./scansecret-<timestamp>`) |
+| `--json` / `--report` | Also write the shared-schema JSON document / a Markdown findings write-up |
+| `--reveal` | Write secrets in clear text instead of masked |
+| `--check-rules` | Run every rule's self-test and exit |
+
+```bash
+# scan a directory, masked findings to stderr, reports written alongside
+scansecret /mnt/loot
+
+# extra excludes on top of any .gitignore
+scansecret . --exclude '*.log' --exclude build/
+
+# machine-readable + Markdown write-up, in a named output directory
+scansecret /data --json --report -o findings
+
+# faster, narrower scan: skip binaries, normal mode, medium severity and up
+scansecret /data --no-scan-binaries --mode normal --min-severity medium
+
+# write secrets in clear text (treat the output directory as sensitive)
+scansecret /data --reveal -o loot
+```
+
+Every flag, default, output file and exit code is in the [manual](https://imhasin.github.io/scansecret/manual/).
+
 ## How it works
 
 The walker feeds each file to the shared `scansecret-core` engine, which sniffs the format, extracts text and metadata, runs the rules, and scores each hit with validators, entropy and context checks. A thread pool does the file I/O and a process pool does the CPU-bound detection. The default scan is deep, carves strings from binaries, and reports everything down to info severity; flags narrow it. Findings are written as JSON, CSV and Markdown, masked unless you pass `--reveal`. The scan is read-only.
