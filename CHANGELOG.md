@@ -6,6 +6,8 @@ All notable changes to scansecret are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 - VBA macro extraction (scansecret-core `ff179a1`): macro-enabled Office files (`.xlsm`/`.docm`/`.pptm`,
   legacy `.xls`/`.doc`/`.ppt`) now have their VBA module source decompressed and scanned, so a
@@ -13,6 +15,7 @@ All notable changes to scansecret are documented here. The format follows
   finding's notes. Bounded against hostile documents; no new dependency.
 
 ### Changed
+- scansecret-core pinned to the 0.5.0 release commit (`160cb62`), the same code as the VBA merge (`ff179a1`) plus docs.
 - scansecret-core 0.4.1: fewer false positives (unattend.xml pass names, Office document
   properties) and new hits (UltraVNC `passwd`/`passwd2`, passwords in image EXIF/XMP text, real
   documents under `Docs\` folders no longer demoted). No detection lost versus 0.4.0.
@@ -109,7 +112,8 @@ First release under the scansecret name (it started the same day as the unreleas
   decoys, and hostile inputs (corrupt image/PDF, an inflating zip-bomb-style Office
   member, a self-referential symlink).
 
-[Unreleased]: https://github.com/imhasin/scansecret/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/imhasin/scansecret/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/imhasin/scansecret/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/imhasin/scansecret/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/imhasin/scansecret/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/imhasin/scansecret/releases/tag/v0.1.0
