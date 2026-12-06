@@ -150,3 +150,16 @@ def test_process_pool_workers_exit_with_the_cli(tmp_path):
         )
         assert proc.returncode == 0, proc.stderr
         assert json.loads((out / "report.json").read_text())["summary"]["total"] >= 100
+
+
+def test_live_output_escapes_control_chars_in_filenames(tmp_path, capsys):
+    # a hostile file name must not reach the terminal as raw ESC/OSC sequences
+    scan = tmp_path / "scan"
+    scan.mkdir()
+    (scan / "pass\x1b]0;pwned\x07word.txt").write_text("password = Zq8vLm2XrT5wYb\n")
+    out = tmp_path / "out"
+    rc = main([str(scan), "-o", str(out), "--no-color", "--procs", "0"])
+    assert rc == 0
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "\x07" not in err
+    assert "\\x1b]0;pwned\\x07" in err
