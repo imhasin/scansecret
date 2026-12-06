@@ -7,6 +7,8 @@ All notable changes to scansecret are documented here. The format follows
 ## [Unreleased]
 
 ### Security
+- scansecret-core pinned to `41d3980`: fixes quadratic-time regexes in PDF, OOXML and XMP
+  extraction, so a crafted document can no longer stall a scan worker for hours.
 - Live findings output escapes control characters in file names, archive member names, rule names
   and revealed secrets, so a planted file name cannot inject terminal escape sequences.
 
