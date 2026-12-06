@@ -6,6 +6,10 @@ All notable changes to scansecret are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Live findings output escapes control characters in file names, archive member names, rule names
+  and revealed secrets, so a planted file name cannot inject terminal escape sequences.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

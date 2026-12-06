@@ -11,6 +11,7 @@ from typing import List, Optional
 
 from scansecret_core.detectors.engine import Engine, EngineOptions, Finding
 from scansecret_core.detectors.rules import RuleError, load_ruleset
+from scansecret_core.detectors.textutil import term_safe
 
 from . import __version__
 from .report import Sink, shared_schema_doc, sort_findings, write_findings_report, write_reports, write_shared_json
@@ -119,10 +120,12 @@ _RESET = "\033[0m"
 def _print_finding(f: Finding, color: bool) -> None:
     sev = f.severity.upper()
     tag = f"{_SEV_COLOR[f.severity]}[{sev}]{_RESET}" if color else f"[{sev}]"
-    line = f"{tag} {f.path}" + (f"!{f.member}" if f.member else "") + (f":{f.line}" if f.line else "")
-    line += f"  {f.rule_name} (score {f.score})"
+    # path/member come from the scanned tree (file and archive-member names): never send raw
+    # control characters to the operator's terminal
+    line = f"{tag} {term_safe(f.path)}" + (f"!{term_safe(f.member)}" if f.member else "") + (f":{f.line}" if f.line else "")
+    line += f"  {term_safe(f.rule_name)} (score {f.score})"
     if f.secret:
-        line += f"  secret={f.secret}"
+        line += f"  secret={term_safe(f.secret)}"
     print(line, file=sys.stderr)
 
 
