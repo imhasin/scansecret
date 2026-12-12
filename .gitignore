@@ -1,0 +1,13 @@
+_version.py
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+/scansecret-[0-9]*/
+.venv/
+venv/
+.coverage
+bench/.corpus/
+bench/.corpus.manifest.json
+site/

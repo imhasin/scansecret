@@ -1,0 +1,114 @@
+{
+ "corpus_files": 17,
+ "results": [
+  {
+   "tool": "scansecret default (deep, binaries, info+)",
+   "precision": 0.875,
+   "recall": 1.0,
+   "f1": 0.933,
+   "fpr": 0.1,
+   "seconds": 4.43,
+   "tp": 7,
+   "fp": 1,
+   "fn": 0,
+   "tn": 9,
+   "misses": [],
+   "false_positives": [
+    [
+     "docs/public_brochure.pdf",
+     "pdf-clean"
+    ]
+   ]
+  },
+  {
+   "tool": "scansecret --min-severity low",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "fpr": 0.0,
+   "seconds": 4.49,
+   "tp": 7,
+   "fp": 0,
+   "fn": 0,
+   "tn": 10,
+   "misses": [],
+   "false_positives": []
+  },
+  {
+   "tool": "scansecret --min-severity medium",
+   "precision": 1.0,
+   "recall": 0.857,
+   "f1": 0.923,
+   "fpr": 0.0,
+   "seconds": 4.94,
+   "tp": 6,
+   "fp": 0,
+   "fn": 1,
+   "tn": 10,
+   "misses": [
+    [
+     "office/runbook.docx",
+     "docprops-creator"
+    ]
+   ],
+   "false_positives": []
+  },
+  {
+   "tool": "scansecret --mode normal --min-severity low",
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "fpr": 0.0,
+   "seconds": 4.44,
+   "tp": 7,
+   "fp": 0,
+   "fn": 0,
+   "tn": 10,
+   "misses": [],
+   "false_positives": []
+  },
+  {
+   "tool": "detect-secrets",
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "fpr": 0.0,
+   "seconds": 0.16,
+   "tp": 0,
+   "fp": 0,
+   "fn": 7,
+   "tn": 10,
+   "misses": [
+    [
+     "bin/core.dmp",
+     "binary-strings"
+    ],
+    [
+     "docs/internal_report.pdf",
+     "pdf-author"
+    ],
+    [
+     "images/signed_by_admin.jpg",
+     "exif-artist"
+    ],
+    [
+     "images/with_xmp.jpg",
+     "exif-xmp"
+    ],
+    [
+     "office/budget.docx",
+     "docprops-custom"
+    ],
+    [
+     "office/runbook.docx",
+     "docprops-creator"
+    ],
+    [
+     "text/example.env",
+     "dotenv-path-flag"
+    ]
+   ],
+   "false_positives": []
+  }
+ ]
+}
